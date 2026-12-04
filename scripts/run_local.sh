@@ -32,7 +32,7 @@ done
 sleep 0.5 # give backends a moment to bind
 
 # start the load balancer
-"$BUILD_DIR/load_balancer" &
+"$BUILD_DIR/load_balancer" $@ &
 PIDS+=($!)
 echo "Starting load balancer (pid $!)"
 
