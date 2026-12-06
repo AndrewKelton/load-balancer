@@ -48,8 +48,8 @@ class Server {
 std::optional<sockaddr_in> create_address(int port);
 
 /* Sends all bytes to fd until all bytes are sent. 
- * Returns true if it was successful, and false if some
- * error such as ::send() returning < 0 occurs.
+ * Returns number of bytes successfully sent, on an
+ * error such as ::send() returns < 0 occurs.
  */
 int send_all(int fd, const char * data, size_t len);
 
