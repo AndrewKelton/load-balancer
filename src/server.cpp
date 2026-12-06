@@ -186,20 +186,22 @@ std::optional<sockaddr_in> create_address(int port) {
     return address;
 }
 
-bool send_all(int fd, const char * data, size_t len) {
+int send_all(int fd, const char * data, size_t len) {
 
+    int send = 0;
     while (len > 0) {
         ssize_t n = ::send(fd, data, len, MSG_NOSIGNAL);
         if (n < 0) {
             if (errno == EINTR) {
                 continue; // interrupted, retry
             }
-            return false; // peer gone, or some actual error
+            return n; // peer gone, or some actual error
         }
 
         data += n;
+        send +=n;
         len -= static_cast<size_t>(n);
     }
 
-    return true;
+    return send;
 }

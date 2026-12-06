@@ -51,6 +51,6 @@ std::optional<sockaddr_in> create_address(int port);
  * Returns true if it was successful, and false if some
  * error such as ::send() returning < 0 occurs.
  */
-bool send_all(int fd, const char * data, size_t len);
+int send_all(int fd, const char * data, size_t len);
 
 #endif
