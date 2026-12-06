@@ -288,7 +288,7 @@ bool load_balancer::LoadBalancer::start_load_balancer(volatile std::sig_atomic_t
     });
     
     // create worker threads
-    ThreadPool pool;
+    ThreadPool pool(128);
 
     // pick load balancing strategy once before accept runs
     std::function<void(int, sockaddr_in)> delegator;

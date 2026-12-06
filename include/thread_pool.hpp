@@ -24,7 +24,7 @@ class ThreadPool {
 
         size_t num_threads; // number of threads
 
-        ThreadPool(size_t num_threads = (std::thread::hardware_concurrency() * 2)) {
+        ThreadPool(size_t num_threads = 64/*(std::thread::hardware_concurrency() * 2)*/) {
             
             this->num_threads = num_threads;
 

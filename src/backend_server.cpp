@@ -114,7 +114,7 @@ int main(int argc, char * argv[]) {
     server.start_listen();
 
     // create worker threads
-    ThreadPool pool;
+    ThreadPool pool(64); /*(std::thread::hardware_concurrency() * 3)*/
 
     // 4. Accept a connection loop
     while (g_running) {
