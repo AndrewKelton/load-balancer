@@ -60,6 +60,7 @@ std::string get_response(request_t request, std::string port) {
             + body;
     }
 
+    // default response
     std::string body = "Hello from port: " + port;
     return
         "HTTP/1.1 200 OK\r\n"
@@ -68,26 +69,42 @@ std::string get_response(request_t request, std::string port) {
         "\r\n" + body;
 }
 
+static bool wants_close(const std::string& raw) {
+    size_t end = raw.find("\r\n\r\n");
+    std::string headers = raw.substr(0, end);
+    to_lower(headers);
+    return headers.find("\r\nconnection: close") != std::string::npos;
+}
+
 void backend_server_worker(Server& server, int client_fd, sockaddr_in client_address, std::string port_string) {
 
-    std::string client_buffer;
-    if (server.read_request(client_fd, client_buffer) <= 0 ) {
-        close(client_fd);
-    } else {
-        // std::cout << "Received Request: " << std::endl << client_buffer << std::endl;
+    // drop idl keep-alive connections so they don't hold a pool thread forever
+    timeval tv{};
+    tv.tv_sec = 5;
+    setsockopt(client_fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
 
-        std::string response; 
-        request_t request = parse_request(client_buffer); // parse the request
-        if (request.method.empty()) {
-            response = "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n"; // request was malformed
-        } else {
-            response = get_response(request, port_string); // get the response
+    std::string pending; // leftover bytes between requests on this connection
+    while (g_running) {
+        std::string raw;
+        if (server.read_request(client_fd, raw) <= 0) {
+            break; // closed, error, or idle timeout
         }
 
-        // need to loop until everything is sent
-        send_all(client_fd, response.c_str(), response.size());
-        close(client_fd); // close connection for this request
+        request_t request = parse_request(raw);
+        bool close_after = request.method.empty() || wants_close(raw);
+
+        std::string response = request.method.empty() ? 
+            "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            : get_response(request, port_string);
+
+        if (send_all(client_fd, response.c_str(), response.size()) < 0) {
+            break;
+        }
+        if (close_after) {
+            break;
+        }
     }
+    close(client_fd);
 }
 
 int main(int argc, char * argv[]) {
