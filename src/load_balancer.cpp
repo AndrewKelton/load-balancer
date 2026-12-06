@@ -32,9 +32,9 @@ void load_balancer::LoadBalancer::send_health_check(server_info_t& server) {
         double backoff = (server.failure_count + 1) * (server.failure_count + 1);
         if (elapsed_seconds.count() >= backoff) {
             server.last_time_checked.store(now); // enough time has passed, check the health now
-            std::cout << "Server " << server.port << " is checking health." << std::endl;
+            std::cout << "Server " << server.port << " is checking health.\n";
         } else {
-            std::cout << "Server " << server.port << " backing off for " << backoff - elapsed_seconds.count() << " more seconds." << std::endl;
+            std::cout << "Server " << server.port << " backing off for " << backoff - elapsed_seconds.count() << " more seconds.\n";
             return; // not enough time has passed, back off
         }
     }
@@ -98,10 +98,10 @@ void load_balancer::LoadBalancer::send_request_recv_response(int backend_fd, std
     ssize_t bytes_received = recv(backend_fd, server_buffer, LARGE_BUFFER_SIZE, 0);
     
     if (bytes_received < 0) {
-        std::cerr << "Error receiving data from backend" << std::endl;
+        std::cerr << "Error receiving data from backend\n";
         response = "HTTP/1.1 502 Bad Gateway\r\n";
     } else if (bytes_received == 0) {
-        std::cerr << "Remote connection has closed its connection!" << std::endl;
+        std::cerr << "Remote connection has closed its connection!\n";
         response = "HTTP/1.1 502 Bad Gateway\r\n";
     } else {
         
@@ -137,7 +137,7 @@ void load_balancer::LoadBalancer::server_delegator(int client_fd, sockaddr_in cl
         std::optional<size_t> index = strategy->get_server_index(servers, tried_server_indexes);
         
         if (!index) {
-            std::cerr << "No servers available." << std::endl;
+            std::cerr << "No servers available.\n";
             response = 
                 "HTTP/1.1 503 Service Unavailable\r\n"
                 "Content-Type: text/plain\r\n"
@@ -180,7 +180,7 @@ void load_balancer::LoadBalancer::server_delegator(int client_fd, sockaddr_in cl
             }
 
             if (connection_status < 0) {
-                std::cerr << "Could not connect to backend" << std::endl;
+                std::cerr << "Could not connect to backend\n";
                 response = 
                     "HTTP/1.1 503 Service Unavailable\r\n"
                     "Content-Type: text/plain\r\n"
@@ -298,7 +298,7 @@ bool load_balancer::LoadBalancer::start_load_balancer(volatile std::sig_atomic_t
         });
     };
 
-    std::cout << pool.num_threads << " server delegators are working." << std::endl << std::endl;;
+    std::cout << pool.num_threads << " server delegators are working.\n\n";
     
     while (g_running) {
 
@@ -314,7 +314,7 @@ bool load_balancer::LoadBalancer::start_load_balancer(volatile std::sig_atomic_t
     printer_worker.join();   // stop the print info worker
     close(get_server_fd()); // close load balancer socket
 
-    std::cout << std::endl << "Load Balancer on port " << get_port() << " has closed its connection." << std::endl;
+    std::cout << std::endl << "Load Balancer on port " << get_port() << " has closed its connection.\n";
 
     return true;
 }
